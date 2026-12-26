@@ -74,16 +74,19 @@ function targetRotation(len){
   return Math.max(-28, Math.min(28, -tangent*0.75));
 }
 
-function applyPan(len, snap, settle){
+function applyPan(len, snap, holdRot){
   /* Put the path point at this arc-length in the phone centre, then
      rotate around that centre (rotate first in the transform list =
      outermost, so the centre point stays exactly centre-phone).
      As len travels the curve, the line undulates and pivots past the
-     centre — walking along the path, not sliding in a straight line. */
+     centre — walking along the path, not sliding in a straight line.
+     holdRot: pitch stays exactly as it is — no levelling back out
+     when the transition stops (dots sit on flat plateaus, so following
+     the tangent to the end would level the line at every stop). */
   var s=scale(), q=path.getPointAtLength(len);
   var target = targetRotation(len);
   if(snap || currentRot===null || reduced) currentRot = target;
-  else currentRot += (target-currentRot)*(settle?0.3:0.06); /* low-pass: smooth pivot, no jitter; settle into final tilt */
+  else if(!holdRot) currentRot += (target-currentRot)*0.06; /* low-pass: smooth pivot, no jitter */
   journey.style.transition = "none";
   journey.style.transform =
     "rotate("+currentRot+"deg) translate("+(-q.x*s)+"px,"+(-q.y*s)+"px) scale("+s+")";
@@ -94,7 +97,12 @@ function applyPan(len, snap, settle){
 function pan(animate){
   var target = pointLengths[selected];
   if(panAnim){ cancelAnimationFrame(panAnim); panAnim=null; }
-  if(!animate || reduced || currentLen===target){ applyPan(target,true); return; }
+  if(!animate || reduced || currentLen===target){
+    /* keep the pitch we stopped at; only snap tilt on first paint */
+    if(reduced || currentRot===null) applyPan(target,true);
+    else applyPan(target,false,true);
+    return;
+  }
   var from = currentLen, dist = Math.abs(target-from);
   /* slower walk along path, clamped so short hops still read as travel */
   var duration = Math.max(1400, Math.min(3200, dist*2.4));
@@ -104,9 +112,11 @@ function pan(animate){
     var t = Math.min(1,(now-start)/duration);
     /* easeInOutCubic: gentle leave/arrive, steady walking pace mid-path */
     var e = t<0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
-    applyPan(from+(target-from)*e,false,t>0.8);
+    /* pivot while travelling; freeze pitch for the final approach so
+       the tilt you arrive with is the tilt that stays at the dot */
+    applyPan(from+(target-from)*e,false,t>0.75);
     if(t<1){ panAnim=requestAnimationFrame(frame); }
-    else { panAnim=null; applyPan(target,true); }
+    else { panAnim=null; applyPan(target,false,true); }
   }
   panAnim=requestAnimationFrame(frame);
 }
