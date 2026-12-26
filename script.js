@@ -60,22 +60,41 @@ var pointLengths = POINTS.map(function(p){
   }
   return best;
 });
-var currentLen = pointLengths[0], panAnim = null;
+var currentLen = pointLengths[0], panAnim = null, currentRot = null;
 
-function applyPan(len){
-  /* Put the path point at this arc-length in the phone centre.
-     As len travels the curve, the line undulates past the centre —
-     walking along the path, not sliding in a straight line. */
+/* Camera pivot: heading-up, like Google Maps / climbing a hill.
+   Sample the path tangent either side of where we are, then rotate the
+   whole line+circles group around the phone centre against that slope,
+   so the ground rolls under you as you climb and descend. Partial
+   (0.75x, clamped) so it tilts without ever flipping or disorienting. */
+function targetRotation(len){
+  var ahead = path.getPointAtLength(Math.min(pathLen, len+70));
+  var behind = path.getPointAtLength(Math.max(0, len-70));
+  var tangent = Math.atan2(ahead.y-behind.y, ahead.x-behind.x)*180/Math.PI;
+  return Math.max(-28, Math.min(28, -tangent*0.75));
+}
+
+function applyPan(len, snap, settle){
+  /* Put the path point at this arc-length in the phone centre, then
+     rotate around that centre (rotate first in the transform list =
+     outermost, so the centre point stays exactly centre-phone).
+     As len travels the curve, the line undulates and pivots past the
+     centre — walking along the path, not sliding in a straight line. */
   var s=scale(), q=path.getPointAtLength(len);
+  var target = targetRotation(len);
+  if(snap || currentRot===null || reduced) currentRot = target;
+  else currentRot += (target-currentRot)*(settle?0.3:0.06); /* low-pass: smooth pivot, no jitter; settle into final tilt */
   journey.style.transition = "none";
   journey.style.transform =
-    "translate("+(-q.x*s)+"px,"+(-q.y*s)+"px) scale("+s+")";
+    "rotate("+currentRot+"deg) translate("+(-q.x*s)+"px,"+(-q.y*s)+"px) scale("+s+")";
+  /* counter-rotate labels so text stays level/readable while world tilts */
+  journey.style.setProperty("--counter-rot", (-currentRot)+"deg");
   currentLen = len;
 }
 function pan(animate){
   var target = pointLengths[selected];
   if(panAnim){ cancelAnimationFrame(panAnim); panAnim=null; }
-  if(!animate || reduced || currentLen===target){ applyPan(target); return; }
+  if(!animate || reduced || currentLen===target){ applyPan(target,true); return; }
   var from = currentLen, dist = Math.abs(target-from);
   /* slower walk along path, clamped so short hops still read as travel */
   var duration = Math.max(1400, Math.min(3200, dist*2.4));
@@ -85,9 +104,9 @@ function pan(animate){
     var t = Math.min(1,(now-start)/duration);
     /* easeInOutCubic: gentle leave/arrive, steady walking pace mid-path */
     var e = t<0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
-    applyPan(from+(target-from)*e);
+    applyPan(from+(target-from)*e,false,t>0.8);
     if(t<1){ panAnim=requestAnimationFrame(frame); }
-    else { panAnim=null; applyPan(target); }
+    else { panAnim=null; applyPan(target,true); }
   }
   panAnim=requestAnimationFrame(frame);
 }
