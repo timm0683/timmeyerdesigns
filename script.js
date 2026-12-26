@@ -77,8 +77,8 @@ function pan(animate){
   if(panAnim){ cancelAnimationFrame(panAnim); panAnim=null; }
   if(!animate || reduced || currentLen===target){ applyPan(target); return; }
   var from = currentLen, dist = Math.abs(target-from);
-  /* ~0.9ms per path unit, clamped so short hops still read as travel */
-  var duration = Math.max(900, Math.min(2200, dist*1.6));
+  /* slower walk along path, clamped so short hops still read as travel */
+  var duration = Math.max(1400, Math.min(3200, dist*2.4));
   var start = null;
   function frame(now){
     if(start===null) start=now;
