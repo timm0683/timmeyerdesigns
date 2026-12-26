@@ -60,47 +60,22 @@ var pointLengths = POINTS.map(function(p){
   }
   return best;
 });
-var currentLen = pointLengths[0], panAnim = null, currentRot = null;
+var currentLen = pointLengths[0], panAnim = null;
 
-/* Camera pivot: heading-up, like Google Maps / climbing a hill.
-   Sample the path tangent either side of where we are, then rotate the
-   whole line+circles group around the phone centre against that slope,
-   so the ground rolls under you as you climb and descend. Partial
-   (0.75x, clamped) so it tilts without ever flipping or disorienting. */
-function targetRotation(len){
-  var ahead = path.getPointAtLength(Math.min(pathLen, len+70));
-  var behind = path.getPointAtLength(Math.max(0, len-70));
-  var tangent = Math.atan2(ahead.y-behind.y, ahead.x-behind.x)*180/Math.PI;
-  return Math.max(-28, Math.min(28, -tangent*0.75));
-}
-
-function applyPan(len, snap, holdRot){
-  /* Put the path point at this arc-length in the phone centre, then
-     rotate around that centre (rotate first in the transform list =
-     outermost, so the centre point stays exactly centre-phone).
-     As len travels the curve, the line undulates and pivots past the
-     centre — walking along the path, not sliding in a straight line.
-     holdRot: pitch stays exactly as it is — no levelling back out
-     when the transition stops (dots sit on flat plateaus, so following
-     the tangent to the end would level the line at every stop). */
+function applyPan(len){
+  /* Put path point at this arc-length in phone centre. As len travels
+     curve, line undulates past centre — walking path, no rotation. */
   var s=scale(), q=path.getPointAtLength(len);
-  var target = targetRotation(len);
-  if(snap || currentRot===null || reduced) currentRot = target;
-  else if(!holdRot) currentRot += (target-currentRot)*0.06; /* low-pass: smooth pivot, no jitter */
   journey.style.transition = "none";
   journey.style.transform =
-    "rotate("+currentRot+"deg) translate("+(-q.x*s)+"px,"+(-q.y*s)+"px) scale("+s+")";
-  /* counter-rotate labels so text stays level/readable while world tilts */
-  journey.style.setProperty("--counter-rot", (-currentRot)+"deg");
+    "translate("+(-q.x*s)+"px,"+(-q.y*s)+"px) scale("+s+")";
   currentLen = len;
 }
 function pan(animate){
   var target = pointLengths[selected];
   if(panAnim){ cancelAnimationFrame(panAnim); panAnim=null; }
   if(!animate || reduced || currentLen===target){
-    /* keep the pitch we stopped at; only snap tilt on first paint */
-    if(reduced || currentRot===null) applyPan(target,true);
-    else applyPan(target,false,true);
+    applyPan(target);
     return;
   }
   var from = currentLen, dist = Math.abs(target-from);
@@ -112,11 +87,9 @@ function pan(animate){
     var t = Math.min(1,(now-start)/duration);
     /* easeInOutCubic: gentle leave/arrive, steady walking pace mid-path */
     var e = t<0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
-    /* pivot while travelling; freeze pitch for the final approach so
-       the tilt you arrive with is the tilt that stays at the dot */
-    applyPan(from+(target-from)*e,false,t>0.75);
+    applyPan(from+(target-from)*e);
     if(t<1){ panAnim=requestAnimationFrame(frame); }
-    else { panAnim=null; applyPan(target,false,true); }
+    else { panAnim=null; applyPan(target); }
   }
   panAnim=requestAnimationFrame(frame);
 }

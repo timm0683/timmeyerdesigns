@@ -63,7 +63,7 @@ button{font:inherit;cursor:pointer}
 .point:hover,.point:focus-visible{transform:scale(1.35)}
 .point[aria-current="true"]{background:var(--peri);color:#0a0a0a;transform:scale(1.25)}
 .point[aria-current="true"]::after{background:#0a0a0a}
-.point .point-label{position:absolute;bottom:44px;left:50%;transform:translateX(-50%) rotate(var(--counter-rot,0deg));transform-origin:50% 50%;
+.point .point-label{position:absolute;bottom:44px;left:50%;transform:translateX(-50%);
   white-space:nowrap;font-size:17px;font-weight:500;color:#fff;opacity:0;transition:opacity .25s}
 .point:hover .point-label,.point:focus-visible .point-label,.point[aria-current="true"] .point-label{opacity:1}
 
