@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tim Meyer — Simplify the complex</title>
+<meta name="description" content="Tim Meyer. Digital experiences that serve real purposes, not just endless animations.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-nav">
+  <a class="logo" href="#top" aria-label="Tim Meyer home"><span class="logo-tim">TIM</span><span class="logo-m" aria-hidden="true">M</span><span class="logo-eyer">eyer</span></a>
+  <nav aria-label="Primary">
+    <a href="#work">Work</a>
+    <a href="#about">About</a>
+    <a class="talk" href="mailto:tim_m0683@hotmail.com">Let&rsquo;s talk</a>
+  </nav>
+</header>
+
+<main id="top">
+  <!-- Scroll story: doormat -> phone -> journey -->
+  <section class="story" id="work" aria-label="Selected work">
+    <div class="stage" id="stage">
+      <h1 class="doormat" id="doormat">
+        <span class="line line-1"><strong>SIMPLIFY</strong> <span>THE</span></span>
+        <span class="line line-2">COMPLEX</span>
+      </h1>
+
+      <div class="work-head" id="workHead">
+        <p><em>Work:</em> <strong>National Disability Insurance Agency</strong></p>
+        <p><span class="role-label">Role:</span> <em class="role">Director</em></p>
+      </div>
+
+      <!-- Journey layer: line + circles pan together -->
+      <div class="journey" id="journey" aria-label="NDIS journey. Use left and right arrow keys, or select a point.">
+        <svg class="journey-line" viewBox="0 0 2400 700" width="2400" height="700" aria-hidden="true" focusable="false">
+          <path id="journeyPath" d="M -200 300 C 100 300, 200 480, 400 480 C 600 480, 650 350, 850 350 C 1050 350, 1100 470, 1300 470 C 1500 470, 1550 300, 1750 300 C 1950 300, 2100 520, 2600 420" fill="none"/>
+        </svg>
+        <!-- circles injected by script.js -->
+      </div>
+
+      <!-- Yellow box that grows into the phone outline -->
+      <div class="phone" id="phone" aria-hidden="true">
+        <span class="phone-notch"></span>
+        <span class="phone-tiles"><i></i><i class="tall"></i><i></i></span>
+        <span class="phone-dot"></span>
+      </div>
+
+      <div class="phone-info" id="phoneInfo" aria-live="polite">
+        <h2 id="infoTitle">Transformation</h2>
+        <p id="infoDetail">Director of Experience Design at the NDIA.</p>
+        <p class="info-count" id="infoCount">1 / 4</p>
+      </div>
+
+      <p class="tagline" id="tagline">Digital experiences that serve real purposes, not just endless animations.</p>
+
+      <div class="journey-controls" id="journeyControls">
+        <button type="button" id="prevBtn" aria-label="Previous point">&larr;</button>
+        <button type="button" id="nextBtn" aria-label="Next point">&rarr;</button>
+      </div>
+
+      <p class="categories" id="categories">
+        <span class="active">Design</span><span aria-hidden="true">-</span>
+        <span>Leadership</span><span aria-hidden="true">-</span>
+        <span>Research</span><span aria-hidden="true">-</span>
+        <span>Accessibility</span>
+      </p>
+      <p class="scroll-hint" id="scrollHint" aria-hidden="true">Scroll</p>
+    </div>
+  </section>
+
+  <section class="about" id="about">
+    <h2>Simplify the complex</h2>
+    <p>User experiences that serve a real business purpose, not just waterfalls of scrollable animations.</p>
+    <p>Design &middot; Leadership &middot; Research &middot; Accessibility</p>
+    <a class="talk talk-large" href="mailto:tim_m0683@hotmail.com">Let&rsquo;s talk</a>
+  </section>
+</main>
+<footer><span class="logo logo-small"><span class="logo-tim">TIM</span><span class="logo-m" aria-hidden="true">M</span><span class="logo-eyer">eyer</span></span></footer>
+<script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+(function(){
+"use strict";
+var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* NDIS journey points — Tim: edit titles/details here.
+   Only confirmed facts used: Director role, team of 8 (incl. 2 accessibility
+   specialists), my NDIS app to a 100-person pilot. */
+var POINTS = [
+  {x:400,  y:480, title:"Transformation",
+   detail:"Director of Experience Design at the NDIA."},
+  {x:850,  y:350, title:"Building the team",
+   detail:"Built a team of 8 — UX designers, researchers and accessibility specialists."},
+  {x:1300, y:470, title:"Accessibility first",
+   detail:"2 accessibility specialists in the team, designing for everyone."},
+  {x:1750, y:300, title:"my NDIS app",
+   detail:"Brought the my NDIS app into existence, through to a 100-person pilot."}
+];
+
+var stage=document.getElementById("stage"), story=document.querySelector(".story"),
+    doormat=document.getElementById("doormat"), phone=document.getElementById("phone"),
+    journey=document.getElementById("journey"), path=document.getElementById("journeyPath"),
+    workHead=document.getElementById("workHead"), tagline=document.getElementById("tagline"),
+    categories=document.getElementById("categories"), controls=document.getElementById("journeyControls"),
+    info=document.getElementById("phoneInfo"), infoTitle=document.getElementById("infoTitle"),
+    infoDetail=document.getElementById("infoDetail"), infoCount=document.getElementById("infoCount"),
+    hint=document.getElementById("scrollHint"),
+    prev=document.getElementById("prevBtn"), next=document.getElementById("nextBtn"),
+    notch=phone.querySelector(".phone-notch"), dot=phone.querySelector(".phone-dot"),
+    tiles=phone.querySelector(".phone-tiles");
+
+var pathLen = path.getTotalLength();
+path.style.strokeDasharray = pathLen;
+path.style.strokeDashoffset = pathLen;
+
+var selected = 0, progress = 0, buttons = [];
+
+POINTS.forEach(function(p,i){
+  var b=document.createElement("button");
+  b.type="button"; b.className="point";
+  b.style.left=p.x+"px"; b.style.top=p.y+"px";
+  b.setAttribute("aria-label", p.title+". "+p.detail);
+  b.innerHTML='<span class="point-label">'+p.title+"</span>";
+  b.addEventListener("click",function(){select(i,true);});
+  b.addEventListener("mouseenter",function(){ /* hover only previews label via CSS */ });
+  journey.appendChild(b); buttons.push(b);
+});
+
+function scale(){
+  return Math.max(0.5, Math.min(1, stage.clientWidth/1500));
+}
+function pan(animate){
+  var s=scale(), p=POINTS[selected];
+  journey.style.transition = (animate && !reduced)
+    ? "transform 1.4s cubic-bezier(.45,.05,.25,1)" : "none";
+  journey.style.transform =
+    "translate("+(-p.x*s)+"px,"+(-p.y*s)+"px) scale("+s+")";
+}
+function select(i, animate){
+  selected = Math.max(0, Math.min(POINTS.length-1, i));
+  buttons.forEach(function(b,j){
+    if(j===selected) b.setAttribute("aria-current","true");
+    else b.removeAttribute("aria-current");
+  });
+  infoTitle.textContent = POINTS[selected].title;
+  infoDetail.textContent = POINTS[selected].detail;
+  infoCount.textContent = (selected+1)+" / "+POINTS.length;
+  prev.disabled = selected===0;
+  next.disabled = selected===POINTS.length-1;
+  pan(animate);
+}
+prev.addEventListener("click",function(){select(selected-1,true);});
+next.addEventListener("click",function(){select(selected+1,true);});
+document.addEventListener("keydown",function(e){
+  if(progress < 0.6) return;
+  if(e.key==="ArrowRight"){ select(selected+1,true); e.preventDefault(); }
+  if(e.key==="ArrowLeft"){ select(selected-1,true); e.preventDefault(); }
+});
+
+function clamp(v){return Math.max(0,Math.min(1,v));}
+function phase(p,a,b){return clamp((p-a)/(b-a));}
+function ease(t){return t*t*(3-2*t);}
+
+function render(){
+  var rect = story.getBoundingClientRect();
+  var total = story.offsetHeight - window.innerHeight;
+  progress = reduced ? 1 : clamp(-rect.top/total);
+
+  /* Phase A: yellow box grows into phone, doormat fades */
+  var a = ease(phase(progress,0,0.45));
+  var pw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--phone-w"));
+  /* resolve phone size in px from a probe via phone's CSS vars fallback */
+  var phoneW = Math.min(330, window.innerWidth*0.8);
+  var phoneH = Math.min(600, window.innerHeight*0.72);
+  if(window.innerWidth<=820){ phoneW=Math.min(300,window.innerWidth*0.78); phoneH=Math.min(540,window.innerHeight*0.64); }
+  phone.style.width  = (74  + (phoneW-74)*a)+"px";
+  phone.style.height = (118 + (phoneH-118)*a)+"px";
+  phone.style.borderRadius = (12 + 26*a)+"px";
+  doormat.style.opacity = 1-phase(progress,0.05,0.35);
+  doormat.style.transform = "translate(-50%,-50%) scale("+(1+0.12*a)+")";
+  hint.style.opacity = 1-phase(progress,0,0.15);
+
+  /* Phase B: work UI in, blue line draws in to phone centre, phone details */
+  var b = phase(progress,0.35,0.7);
+  workHead.style.opacity=b; tagline.style.opacity=b;
+  categories.style.opacity=b; controls.style.opacity=b; info.style.opacity=b;
+  notch.style.opacity=b; dot.style.opacity=b; tiles.style.opacity=b*0.9;
+  /* draw line so its leading end reaches the selected point (phone centre) */
+  var draw = ease(phase(progress,0.35,0.75));
+  path.style.strokeDashoffset = pathLen*(1-draw);
+  journey.style.opacity = phase(progress,0.3,0.5);
+  buttons.forEach(function(btn){ btn.tabIndex = progress>0.6 ? 0 : -1; });
+}
+var ticking=false;
+window.addEventListener("scroll",function(){
+  if(!ticking){ ticking=true; requestAnimationFrame(function(){render();ticking=false;}); }
+},{passive:true});
+window.addEventListener("resize",function(){render();pan(false);});
+
+select(0,false);
+render();
+/* Screenshot / deep-link helpers: ?final=1 jumps to phone section, ?point=n selects */
+var q=new URLSearchParams(location.search);
+if(q.has("point")) select(parseInt(q.get("point"),10)||0,false);
+if(q.has("final")){
+  window.scrollTo(0, story.offsetHeight-window.innerHeight);
+  render(); pan(false);
+}
+})();
