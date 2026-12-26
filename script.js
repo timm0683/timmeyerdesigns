@@ -48,12 +48,48 @@ POINTS.forEach(function(p,i){
 function scale(){
   return Math.max(0.5, Math.min(1, stage.clientWidth/1500));
 }
-function pan(animate){
-  var s=scale(), p=POINTS[selected];
-  journey.style.transition = (animate && !reduced)
-    ? "transform 1.4s cubic-bezier(.45,.05,.25,1)" : "none";
+
+/* Arc-length of each point along the blue path (points sit on the path;
+   find the nearest sampled length so we can travel the curve itself). */
+var pointLengths = POINTS.map(function(p){
+  var best=0, bestD=Infinity, steps=2400;
+  for(var i=0;i<=steps;i++){
+    var len=pathLen*i/steps, q=path.getPointAtLength(len);
+    var d=(q.x-p.x)*(q.x-p.x)+(q.y-p.y)*(q.y-p.y);
+    if(d<bestD){bestD=d;best=len;}
+  }
+  return best;
+});
+var currentLen = pointLengths[0], panAnim = null;
+
+function applyPan(len){
+  /* Put the path point at this arc-length in the phone centre.
+     As len travels the curve, the line undulates past the centre —
+     walking along the path, not sliding in a straight line. */
+  var s=scale(), q=path.getPointAtLength(len);
+  journey.style.transition = "none";
   journey.style.transform =
-    "translate("+(-p.x*s)+"px,"+(-p.y*s)+"px) scale("+s+")";
+    "translate("+(-q.x*s)+"px,"+(-q.y*s)+"px) scale("+s+")";
+  currentLen = len;
+}
+function pan(animate){
+  var target = pointLengths[selected];
+  if(panAnim){ cancelAnimationFrame(panAnim); panAnim=null; }
+  if(!animate || reduced || currentLen===target){ applyPan(target); return; }
+  var from = currentLen, dist = Math.abs(target-from);
+  /* ~0.9ms per path unit, clamped so short hops still read as travel */
+  var duration = Math.max(900, Math.min(2200, dist*1.6));
+  var start = null;
+  function frame(now){
+    if(start===null) start=now;
+    var t = Math.min(1,(now-start)/duration);
+    /* easeInOutCubic: gentle leave/arrive, steady walking pace mid-path */
+    var e = t<0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+    applyPan(from+(target-from)*e);
+    if(t<1){ panAnim=requestAnimationFrame(frame); }
+    else { panAnim=null; applyPan(target); }
+  }
+  panAnim=requestAnimationFrame(frame);
 }
 function select(i, animate){
   selected = Math.max(0, Math.min(POINTS.length-1, i));
